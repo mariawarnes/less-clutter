@@ -1,0 +1,59 @@
+name: Build
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    env:
+      COMMONLIB_COMMIT: 70c1acd5261210982bd52f6d4468a082fe04d798
+      VCPKG_TRIPLET: x64-windows-static
+    steps:
+      - name: Check out Less Clutter
+        uses: actions/checkout@v4
+
+      - name: Check out CommonLibSSE-NG at the pinned commit
+        uses: actions/checkout@v4
+        with:
+          repository: alandtse/CommonLibVR
+          ref: ${{ env.COMMONLIB_COMMIT }}
+          path: CommonLibSSE-NG
+          submodules: recursive
+
+      - name: Cache vcpkg packages
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.VCPKG_INSTALLATION_ROOT }}/installed
+          key: vcpkg-${{ env.VCPKG_TRIPLET }}-spdlog-rapidcsv-directxtk-v1
+
+      - name: Install dependencies
+        shell: pwsh
+        run: vcpkg install spdlog rapidcsv directxtk --triplet $env:VCPKG_TRIPLET
+
+      - name: Configure
+        shell: pwsh
+        run: >
+          cmake -S . -B build -A x64
+          "-DCOMMONLIB_SOURCE=$env:GITHUB_WORKSPACE/CommonLibSSE-NG"
+          "-DCMAKE_TOOLCHAIN_FILE=$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake"
+          "-DVCPKG_TARGET_TRIPLET=$env:VCPKG_TRIPLET"
+          -DVCPKG_MANIFEST_MODE=OFF
+
+      - name: Build
+        shell: pwsh
+        run: cmake --build build --config Release --parallel
+
+      - name: Package
+        shell: pwsh
+        run: |
+          cmake --install build --config Release --prefix dist/LessClutter
+          $sha = "${{ github.sha }}".Substring(0, 7)
+          Compress-Archive -Path dist/LessClutter/SKSE -DestinationPath "LessClutter-test-$sha.zip"
+
+      - name: Upload zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: LessClutter-test-${{ github.sha }}
+          path: LessClutter-test-*.zip
