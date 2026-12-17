@@ -91,13 +91,32 @@ bool IsUseless(RE::TESBoundObject* base)
     return false;
 }
 
+// PlayerFaction (Skyrim.esm 0x00000DB1). The player is always a member, and
+// purchased homes are usually owned by it rather than by the player directly.
+constexpr RE::FormID playerFactionID = 0x00000DB1;
+
+bool OwnedByPlayer(RE::TESForm* owner)
+{
+    if (!owner) return false;
+    if (owner == RE::PlayerCharacter::GetSingleton()->GetActorBase()) return true;
+    return owner->GetFormID() == playerFactionID;
+}
+
+// Vanilla player homes, including Hearthfire houses, carry LocTypePlayerHouse.
+bool IsPlayerHomeLocation(RE::BGSLocation* loc)
+{
+    for (; loc; loc = loc->parentLoc)
+        if (loc->HasKeywordString("LocTypePlayerHouse")) return true;
+    return false;
+}
+
 bool InPlayerHome(RE::TESObjectREFR* ref)
 {
-    if (ref->GetOwner() == RE::PlayerCharacter::GetSingleton()->GetActorBase()) return true;
-    if (auto* cell = ref->GetParentCell(); cell && cell->GetOwner() == RE::PlayerCharacter::GetSingleton()->GetActorBase()) return true;
-    for (auto* loc = ref->GetCurrentLocation(); loc; loc = loc->parentLoc)
-        if (loc->HasKeywordString("LocTypePlayerHome")) return true;
-    return false;
+    if (OwnedByPlayer(ref->GetOwner())) return true;
+    auto* cell = ref->GetParentCell();
+    if (cell && OwnedByPlayer(cell->GetOwner())) return true;
+    if (IsPlayerHomeLocation(ref->GetCurrentLocation())) return true;
+    return cell && IsPlayerHomeLocation(cell->GetLocation());
 }
 
 bool IsEmptyContainerOutsideHome(RE::TESObjectREFR* ref)
@@ -182,10 +201,10 @@ struct CrosshairSink : RE::BSTEventSink<SKSE::CrosshairRefEvent> {
             auto* base = ref->GetBaseObject();
             if (base) {
                 const auto dec = Decide(ref);
-                spdlog::info("Crosshair: ref {:08X} base {:08X} type {} name '{}' decision {} disabled={} deleted={} alias={}",
+                spdlog::info("Crosshair: ref {:08X} base {:08X} type {} name '{}' decision {} disabled={} deleted={} alias={} home={}",
                     ref->GetFormID(), base->GetFormID(), static_cast<int>(base->GetFormType()), base->GetName(),
                     dec == Mode::Off ? "none" : dec == Mode::Remove ? "Remove" : "Fix", ref->IsDisabled(), ref->IsDeleted(),
-                    ref->extraList.HasType(RE::ExtraDataType::kAliasInstanceArray));
+                    ref->extraList.HasType(RE::ExtraDataType::kAliasInstanceArray), InPlayerHome(ref));
             }
         }
         return RE::BSEventNotifyControl::kContinue;

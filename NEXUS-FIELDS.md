@@ -49,6 +49,10 @@ Less Clutter's code is GPL-3.0-or-later with the Modding Exception and GPL-3.0 L
 
 Choose the reuse, upload, modification and conversion options that are consistent with the GPL for the code, rather than requiring extra permission. Donation and reward-program participation is your choice. No console conversion is supplied.
 
+## Changelog for next release
+
+- Fixed empty containers in player homes being removed, such as the bedroom chest in Breezehome. The home check now uses the game's LocTypePlayerHouse keyword and also recognises homes owned by PlayerFaction. Containers already removed stay removed in existing saves; load a save from before you entered the home to get them back.
+
 ## Changelog for 1.2.0
 
 - Containers holding only useless items now count as empty.
