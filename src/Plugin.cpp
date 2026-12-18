@@ -246,7 +246,7 @@ void OnMessage(SKSE::MessagingInterface::Message* m)
 
 SKSE_PLUGIN_VERSION = [] {
     SKSE::PluginVersionData data;
-    data.PluginVersion({1, 0, 0, 0});
+    data.PluginVersion({1, 2, 1, 0});
     data.PluginName("Less Clutter");
     data.AuthorName("mlw05");
     data.UsesAddressLibrary();

@@ -30,7 +30,9 @@ jobs:
 
       - name: Install dependencies
         shell: pwsh
-        run: vcpkg install spdlog rapidcsv directxtk --triplet $env:VCPKG_TRIPLET
+        run: |
+          vcpkg install spdlog rapidcsv directxtk --triplet $env:VCPKG_TRIPLET
+          vcpkg list --triplet $env:VCPKG_TRIPLET
 
       - name: Configure
         shell: pwsh
@@ -46,14 +48,24 @@ jobs:
         run: cmake --build build --config Release --parallel
 
       - name: Package
+        id: package
         shell: pwsh
         run: |
-          cmake --install build --config Release --prefix dist/LessClutter
-          $sha = "${{ github.sha }}".Substring(0, 7)
-          Compress-Archive -Path dist/LessClutter/SKSE -DestinationPath "LessClutter-test-$sha.zip"
+          $version = [regex]::Match((Get-Content CMakeLists.txt -Raw), 'project\(LessClutter VERSION ([0-9.]+)').Groups[1].Value
+          "version=$version" >> $env:GITHUB_OUTPUT
+          $stage = "dist/LessClutter"
+          cmake --install build --config Release --prefix $stage
+          # Licence and notice files ship with the DLL, in their own folder.
+          $docs = "$stage/SKSE/Plugins/LessClutter"
+          New-Item -ItemType Directory -Force $docs | Out-Null
+          Copy-Item COPYING, EXCEPTIONS.md, LICENSING.md, THIRD-PARTY-NOTICES.md -Destination $docs
+          Copy-Item licenses -Destination $docs -Recurse
+          New-Item -ItemType Directory -Force out | Out-Null
+          Compress-Archive -Path "$stage/SKSE" -DestinationPath "out/LessClutter-$version.zip"
+          git archive --format=zip --prefix="LessClutter-$version-Source/" -o "out/LessClutter-$version-Source.zip" HEAD
 
-      - name: Upload zip
+      - name: Upload zips
         uses: actions/upload-artifact@v4
         with:
-          name: LessClutter-test-${{ github.sha }}
-          path: LessClutter-test-*.zip
+          name: LessClutter-${{ steps.package.outputs.version }}-${{ github.sha }}
+          path: out/*.zip

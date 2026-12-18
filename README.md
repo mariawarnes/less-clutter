@@ -15,11 +15,13 @@ Less Clutter is an SKSE plugin that removes (or locks in place) useless items an
 Requires Windows x64, Visual Studio 2026 Community with Desktop development with C++, its CMake component, the Windows SDK, and:
 
 - CommonLibSSE-NG (alandtse/CommonLibVR) at commit `70c1acd5261210982bd52f6d4468a082fe04d798`
-- vcpkg with `spdlog:x64-windows-static` installed
+- vcpkg with `spdlog`, `rapidcsv` and `directxtk` installed for `x64-windows-static`
 
 `tools/Build.ps1` takes `-Reference <folder>` pointing at a folder that contains `CommonLibSSE-NG` and `vcpkg` (default: `D:\Development\high-contrast\build`). Change the default to your own paths. It outputs `build/Release/LessClutter.dll` and stages `dist/LessClutter/SKSE/Plugins/`.
 
 Run it with `powershell -ExecutionPolicy Bypass -File tools\Build.ps1`.
+
+GitHub Actions (`.github/workflows/build.yml`) builds every push on a Windows runner the same way and uploads `LessClutter-<version>.zip` (the mod) and `LessClutter-<version>-Source.zip` (the corresponding source) as a workflow artifact.
 
 The plugin targets Steam Skyrim 1.7.104.0 with SKSE64 2.3.1 and Address Library only.
 
